@@ -1,0 +1,21 @@
+# Template filled in by .github/workflows/build.yml.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: ModelonSolutions.EdgeCli
+PackageVersion: {{VERSION}}
+PackageLocale: en-US
+Publisher: Modelon Solutions
+PublisherUrl: {{REPO_URL}}
+PackageName: Edge CLI
+PackageUrl: {{REPO_URL}}
+License: MIT
+LicenseUrl: {{REPO_URL}}/blob/main/LICENSE
+ShortDescription: Manage Microsoft Edge profiles, favorites and workspaces from the command line.
+Moniker: edgecli
+Tags:
+  - edge
+  - browser
+  - profiles
+  - cli
+ReleaseNotesUrl: {{REPO_URL}}/releases/tag/v{{VERSION}}
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
