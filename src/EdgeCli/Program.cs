@@ -20,6 +20,8 @@ var closeEdgeOption = new Option<bool>("--close-edge")
 var root = new RootCommand("Manage Microsoft Edge profiles and launch sites from the command line.");
 root.Options.Add(userDataDirOption);
 root.Options.Add(edgePathOption);
+// Running with no command shows help and succeeds (winget's post-install validation runs the bare command).
+root.SetAction(r => new System.CommandLine.Help.HelpAction().Invoke(r));
 
 EdgeEnvironment Env(ParseResult r) => new(r.GetValue(userDataDirOption), r.GetValue(edgePathOption));
 
