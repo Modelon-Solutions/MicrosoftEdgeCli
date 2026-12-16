@@ -51,10 +51,11 @@ Optional repository settings:
 
 To install a self-signed MSIX, first import `edgecli-signing.cer` into *Local Machine > Trusted People*.
 
-**First winget submission:** `wingetcreate update` only works once the package exists in
-[winget-pkgs](https://github.com/microsoft/winget-pkgs). For the first release, unzip
-`winget-manifests-<version>.zip` into a fork of winget-pkgs and open a PR (or run
-`wingetcreate submit <folder>`). After that is merged, set `WINGET_TOKEN` and later releases are submitted automatically.
+**winget submissions** are automatic once `WINGET_TOKEN` is set. If the package isn't in
+[winget-pkgs](https://github.com/microsoft/winget-pkgs) yet, the release submits the generated manifests
+as a new package. After that is merged, each release is submitted as an update. While a
+new-package PR is still waiting for review, later releases skip winget with a warning instead of
+opening a duplicate PR.
 
 ## Commands
 

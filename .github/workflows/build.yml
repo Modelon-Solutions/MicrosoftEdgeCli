@@ -164,17 +164,34 @@ jobs:
       - name: Submit to winget
         if: env.WINGET_TOKEN != ''
         run: |
+          $packagePath = 'manifests/m/ModelonSolutions/EdgeCli'
+
           # Skip versions already published in winget-pkgs (e.g. when re-running this job).
-          gh api "repos/microsoft/winget-pkgs/contents/manifests/m/ModelonSolutions/EdgeCli/$env:VERSION" *> $null
+          gh api "repos/microsoft/winget-pkgs/contents/$packagePath/$env:VERSION" *> $null
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Version $env:VERSION is already in winget-pkgs; skipping."
             exit 0
           }
 
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          $base = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION"
-          ./wingetcreate.exe update ModelonSolutions.EdgeCli `
-            --version $env:VERSION `
-            --urls "$base/edgecli-$env:VERSION-win-x64.zip|x64" "$base/edgecli-$env:VERSION-win-arm64.zip|arm64" `
-            --submit --token $env:WINGET_TOKEN
+
+          gh api "repos/microsoft/winget-pkgs/contents/$packagePath" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # The package exists: let wingetcreate update it from the previous version.
+            $base = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION"
+            ./wingetcreate.exe update ModelonSolutions.EdgeCli `
+              --version $env:VERSION `
+              --urls "$base/edgecli-$env:VERSION-win-x64.zip|x64" "$base/edgecli-$env:VERSION-win-arm64.zip|arm64" `
+              --submit --token $env:WINGET_TOKEN
+          }
+          else {
+            # First release: the package isn't in winget-pkgs yet. Don't open a second
+            # new-package PR while an earlier one is still waiting for review.
+            $open = gh pr list -R microsoft/winget-pkgs --state open --search "ModelonSolutions.EdgeCli in:title" --json url --jq '.[].url'
+            if ($open) {
+              Write-Host "::warning::ModelonSolutions.EdgeCli is not merged into winget-pkgs yet (pending: $open). Skipping $env:VERSION; submit it after that PR is merged."
+              exit 0
+            }
+            ./wingetcreate.exe submit --token $env:WINGET_TOKEN "dist/winget/$packagePath/$env:VERSION"
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
