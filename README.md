@@ -1,6 +1,6 @@
 # edgecli
 
-A .NET 10 command-line tool for managing Microsoft Edge profiles on Windows.
+A .NET 11 command-line tool for managing Microsoft Edge profiles on Windows.
 
 ## Build / install
 
