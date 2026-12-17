@@ -61,10 +61,10 @@ opening a duplicate PR.
 
 ```powershell
 edgecli profile list [--json]
-edgecli profile create "Work"
-edgecli profile delete "Work" [-y]
+edgecli profile create "Work" [--accept-warning]
+edgecli profile delete "Work" [-y] [--accept-warning]
 edgecli profile export [-p Work -p "Profile 2"] [--include-bookmarks | --no-bookmarks] [-o profiles.json]
-edgecli profile import profiles.json
+edgecli profile import profiles.json [--accept-warning]
 
 edgecli favorites list [-p Work | -a you@contoso.com] [-f "Favorites bar/Dev"] [-s github] [--flat]
 
@@ -94,6 +94,11 @@ Global options: `--user-data-dir` (use another Edge data folder) and `--edge-pat
 
 ## Notes
 
+- **Warning:** `profile create`, `profile delete` and `profile import` modify Edge's files directly.
+  This is undocumented and unsupported by Microsoft, and may cause unwanted results (such as lost or
+  corrupted profiles). Use them at your own risk; edgecli is not responsible for any resulting damage
+  or data loss. Each of these commands prints this warning and asks `Continue? [y/N]`; pass
+  `--accept-warning` (or `--acceptWarning`) to accept it without the prompt, e.g. in scripts.
 - `create`, `delete` and `import` edit Edge's `Local State` file, which Edge overwrites on exit,
   so Edge must be fully closed (including background / startup boost). Pass `--close-edge` to
   close the Edge instance that uses the target data folder.

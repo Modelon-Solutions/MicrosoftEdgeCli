@@ -17,6 +17,11 @@ var closeEdgeOption = new Option<bool>("--close-edge")
     Description = "Close running Edge processes first (profile changes require Edge to be closed).",
 };
 
+var acceptWarningOption = new Option<bool>("--accept-warning", "--acceptWarning")
+{
+    Description = "Accept the warning about modifying Edge's files directly without being asked.",
+};
+
 var root = new RootCommand("Manage Microsoft Edge profiles and launch sites from the command line.");
 root.Options.Add(userDataDirOption);
 root.Options.Add(edgePathOption);
@@ -47,7 +52,7 @@ listCommand.SetAction(r => Run(() =>
 profileCommand.Subcommands.Add(listCommand);
 
 var createNameArgument = new Argument<string>("name") { Description = "Display name of the new profile." };
-var createCommand = new Command("create", "Create a new profile.") { createNameArgument, closeEdgeOption };
+var createCommand = new Command("create", "Create a new profile.") { createNameArgument, closeEdgeOption, acceptWarningOption };
 createCommand.SetAction(r => Run(() =>
 {
     var env = Env(r);
@@ -56,6 +61,8 @@ createCommand.SetAction(r => Run(() =>
     if (store.FindByName(name) is { } existing)
         throw new CliException($"A profile named '{name}' already exists ({existing.Directory}).");
 
+    if (!ConfirmDirectEdit(r.GetValue(acceptWarningOption)))
+        return;
     env.EnsureEdgeClosed(r.GetValue(closeEdgeOption));
     var profile = store.Create(name);
     Console.WriteLine($"Created profile '{profile.Name}' in '{profile.Directory}'.");
@@ -64,7 +71,7 @@ profileCommand.Subcommands.Add(createCommand);
 
 var deleteProfileArgument = new Argument<string>("profile") { Description = "Profile name or directory." };
 var yesOption = new Option<bool>("--yes", "-y") { Description = "Do not ask for confirmation." };
-var deleteCommand = new Command("delete", "Delete a profile and all its data.") { deleteProfileArgument, yesOption, closeEdgeOption };
+var deleteCommand = new Command("delete", "Delete a profile and all its data.") { deleteProfileArgument, yesOption, closeEdgeOption, acceptWarningOption };
 deleteCommand.Aliases.Add("rm");
 deleteCommand.SetAction(r => Run(() =>
 {
@@ -72,6 +79,8 @@ deleteCommand.SetAction(r => Run(() =>
     var store = new ProfileStore(env);
     var profile = store.Resolve(r.GetValue(deleteProfileArgument)!);
 
+    if (!ConfirmDirectEdit(r.GetValue(acceptWarningOption)))
+        return;
     if (!r.GetValue(yesOption))
     {
         Console.Write($"Delete profile '{profile.Name}' ({profile.Directory}) and all of its data? [y/N] ");
@@ -141,7 +150,7 @@ exportCommand.SetAction(r => Run(() =>
 profileCommand.Subcommands.Add(exportCommand);
 
 var importFileArgument = new Argument<string>("file") { Description = "JSON file produced by 'profile export'." };
-var importCommand = new Command("import", "Create profiles from a JSON export (existing names are skipped).") { importFileArgument, closeEdgeOption };
+var importCommand = new Command("import", "Create profiles from a JSON export (existing names are skipped).") { importFileArgument, closeEdgeOption, acceptWarningOption };
 importCommand.SetAction(r => Run(() =>
 {
     var env = Env(r);
@@ -152,6 +161,8 @@ importCommand.SetAction(r => Run(() =>
     var file = JsonSerializer.Deserialize<ProfileExportFile>(File.ReadAllText(path), ProfileTransfer.JsonOptions)
         ?? throw new CliException("The import file is empty.");
 
+    if (!ConfirmDirectEdit(r.GetValue(acceptWarningOption)))
+        return;
     env.EnsureEdgeClosed(r.GetValue(closeEdgeOption));
     foreach (var result in new ProfileTransfer(new ProfileStore(env)).Import(file))
     {
@@ -356,6 +367,24 @@ wsOpenCommand.SetAction(r => Run(() =>
 workspaceCommand.Subcommands.Add(wsOpenCommand);
 
 return root.Parse(args).Invoke();
+
+// Written to stderr so it never mixes with command output. Asks to continue unless --accept-warning was given.
+static bool ConfirmDirectEdit(bool accepted)
+{
+    Console.Error.WriteLine(
+        "warning: this command modifies Edge's files directly. This is not documented or supported by Microsoft " +
+        "and may cause unwanted results (e.g. lost or corrupted profiles). Use at your own risk: edgecli is not " +
+        "responsible for any resulting damage or data loss.");
+    if (accepted)
+        return true;
+
+    Console.Error.Write("Continue? [y/N] ");
+    if (string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
+        return true;
+
+    Console.WriteLine("Cancelled.");
+    return false;
+}
 
 static int Run(Action action)
 {
